@@ -580,7 +580,7 @@ module Android
       if label.nil?
         # application element has no label attributes.
         # so looking for activites that has label attribute.
-        activities = @doc.elements['/manifest/application'].find{ |e| e.name == 'activity' && !e.attributes['label'].nil? }
+        activities = @doc.elements['/manifest/application'].find{ |e| e.is_a?(REXML::Element) && e.name == 'activity' && !e.attributes['label'].nil? }
         label = activities.nil? ? nil : activities.first.attributes['label']
       end
       unless @rsc.nil?

@@ -1,5 +1,9 @@
 # ChangeLog
 
+## 2.7.2
+
+* Fix `NoMethodError: undefined method 'name' for REXML::Text` when parsing APKs under rexml >= 3.4.5. `REXML::Parent#each` now yields text nodes alongside element nodes; the `label` lookup in `Manifest#label` now guards with `e.is_a?(REXML::Element)` before calling `e.name`.
+
 ## 2.7.0
 
 * Dropped Ruby 2.5~3.0 support, now requires Ruby 3.1+.
