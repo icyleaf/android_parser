@@ -5,6 +5,7 @@ require 'digest/sha1'
 require 'digest/sha2'
 require 'openssl'
 require 'zip'
+require_relative 'xml_compat'
 
 module Android
   class NotApkFileError < StandardError; end
@@ -158,7 +159,7 @@ module Android
     # @raise [NotFoundError]
     # @since 0.6.0
     def icon
-      icon_id = @manifest.doc.elements['/manifest/application'].attributes['icon']
+      icon_id = XmlCompat.attribute_value(@manifest.doc.elements['/manifest/application'], 'icon')
       icon_by_id(icon_id)
     end
 

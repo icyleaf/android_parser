@@ -2,7 +2,9 @@
 
 ## 2.7.2
 
-* Fix `NoMethodError: undefined method 'name' for REXML::Text` when parsing APKs under rexml >= 3.4.5. `REXML::Parent#each` now yields text nodes alongside element nodes; the `label` lookup in `Manifest#label` now guards with `e.is_a?(REXML::Element)` before calling `e.name`.
+* Fix incompatible behavior with rexml >= 3.4.5.
+  * rexml 3.4.5 stopped matching prefixed attributes by their local name only, so `element.attributes['versionCode']` no longer returns the value of `android:versionCode`. Manifest parsing now reads attributes through `Android::XmlCompat.attribute_value`, which matches on the attribute's local name and works with both older and newer rexml. This restores `package_name`, `version_code`, `version_name`, `min_sdk_ver`, `target_sdk_version`, `label`, component names, intent-filter actions/categories/data, meta-data, queries and `use_permissions`/`use_features`.
+  * Fix `NoMethodError: undefined method 'name' for REXML::Text` in `Manifest#label`. `REXML::Parent#each` now yields text nodes alongside element nodes; the lookup guards with `is_a?(REXML::Element)` before calling `e.name` and no longer relies on `Enumerable#first` of the matched element.
 
 ## 2.7.0
 
