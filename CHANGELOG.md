@@ -1,10 +1,16 @@
 # ChangeLog
 
-## 2.7.2
+## 2.8.0
 
-* Fix incompatible behavior with rexml >= 3.4.5.
-  * rexml 3.4.5 stopped matching prefixed attributes by their local name only, so `element.attributes['versionCode']` no longer returns the value of `android:versionCode`. Manifest parsing now reads attributes through `Android::XmlCompat.attribute_value`, which matches on the attribute's local name and works with both older and newer rexml. This restores `package_name`, `version_code`, `version_name`, `min_sdk_ver`, `target_sdk_version`, `label`, component names, intent-filter actions/categories/data, meta-data, queries and `use_permissions`/`use_features`.
-  * Fix `NoMethodError: undefined method 'name' for REXML::Text` in `Manifest#label`. `REXML::Parent#each` now yields text nodes alongside element nodes; the lookup guards with `is_a?(REXML::Element)` before calling `e.name` and no longer relies on `Enumerable#first` of the matched element.
+* Fix incompatible behavior with rexml >= 3.4.5. [#18](https://github.com/icyleaf/android_parser/pull/18)
+  * rexml 3.4.5 stopped matching prefixed attributes by their local name only (`element.attributes['versionCode']` no longer returns `android:versionCode`). Manifest parsing now reads attributes through `Android::XmlCompat.attribute_value`, which matches on the attribute's local name and works with both older and newer rexml. This restores `package_name`, `version_code`, `version_name`, `min_sdk_ver`, `target_sdk_version`, `label`, component names, intent-filter actions/categories/data, meta-data, queries and `use_permissions`/`use_features`.
+  * Fix `NoMethodError: undefined method 'name' for REXML::Text` in `Manifest#label`. `REXML::Parent#each` now yields text nodes alongside element nodes; the lookup now guards with `is_a?(REXML::Element)` before calling `e.name`.
+* Fix parsing APKs whose `AndroidManifest.xml` has no `TAG_START_NAMESPACE` block (e.g. Chromium-based APKs). [#17](https://github.com/icyleaf/android_parser/pull/17)
+
+## 2.7.1
+
+* Fix APK Signature Scheme v2/v3 to be compatible with rubyzip 3.x.
+* Upgrade rubyzip to >= 3.4.0.
 
 ## 2.7.0
 
