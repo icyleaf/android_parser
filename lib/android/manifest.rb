@@ -1,14 +1,19 @@
 require 'rexml/document'
 require 'uri'
+require_relative 'xml_compat'
 
 module Android
   # parsed AndroidManifest.xml class
   # @see http://developer.android.com/guide/topics/manifest/manifest-intro.html
   class Manifest
+    include Android::XmlCompat
+
     APPLICATION_TAG = '/manifest/application'
 
     # <activity>, <service>, <receiver> or <provider> element in <application> element of the manifest file.
     class Component
+      include Android::XmlCompat
+
       # component types
       TYPES = ['activity', 'activity-alias', 'service', 'receiver', 'provider', 'application', 'queries']
 
@@ -41,8 +46,8 @@ module Android
 
         @elem = elem
         @type = elem.name
-        @name = elem.attributes['name']
-        @icon_id = elem.attributes['icon']
+        @name = attribute_value(elem, 'name')
+        @icon_id = attribute_value(elem, 'icon')
 
         @intent_filters = parse_intent_filters
         @metas = parse_metas
@@ -111,7 +116,7 @@ module Android
       # @raise [ArgumentError] when elem is invalid.
       def initialize(elem)
         super
-        @target_activity = elem.attributes['targetActivity']
+        @target_activity = attribute_value(elem, 'targetActivity')
       end
     end
 
@@ -251,6 +256,8 @@ module Android
 
       # intent-filter action class
       class Action
+        include Android::XmlCompat
+
         # @return [String] action name of intent-filter
         attr_reader :name
         # @return [String] action type of intent-filter
@@ -258,12 +265,14 @@ module Android
 
         def initialize(elem)
           @type = 'action'
-          @name = elem.attributes['name']
+          @name = attribute_value(elem, 'name')
         end
       end
 
       # intent-filter category class
       class Category
+        include Android::XmlCompat
+
         # @return [String] category name of intent-filter
         attr_reader :name
         # @return [String] category type of intent-filter
@@ -271,12 +280,14 @@ module Android
 
         def initialize(elem)
           @type = 'category'
-          @name = elem.attributes['name']
+          @name = attribute_value(elem, 'name')
         end
       end
 
       # intent-filter data class
       class Data
+        include Android::XmlCompat
+
         # @return [String]
         attr_reader :type
         # @return [String]
@@ -296,19 +307,21 @@ module Android
 
         def initialize(elem)
           @type = 'data'
-          @host = elem.attributes['host']
-          @mime_type = elem.attributes['mimeType']
-          @path = elem.attributes['path']
-          @path_pattern = elem.attributes['pathPattern']
-          @path_prefix = elem.attributes['pathPrefix']
-          @port = elem.attributes['port']
-          @scheme = elem.attributes['scheme']
+          @host = attribute_value(elem, 'host')
+          @mime_type = attribute_value(elem, 'mimeType')
+          @path = attribute_value(elem, 'path')
+          @path_pattern = attribute_value(elem, 'pathPattern')
+          @path_prefix = attribute_value(elem, 'pathPrefix')
+          @port = attribute_value(elem, 'port')
+          @scheme = attribute_value(elem, 'scheme')
         end
       end
     end
 
     # meta information class
     class Meta
+      include Android::XmlCompat
+
       # @return [String]
       attr_reader :name
       # @return [String]
@@ -316,9 +329,9 @@ module Android
       # @return [String]
       attr_reader :value
       def initialize(elem)
-        @name = elem.attributes['name']
-        @resource = elem.attributes['resource']
-        @value = elem.attributes['value']
+        @name = attribute_value(elem, 'name')
+        @resource = attribute_value(elem, 'resource')
+        @value = attribute_value(elem, 'value')
       end
     end
 
@@ -394,11 +407,13 @@ module Android
       class Intent < Android::Manifest::IntentFilter; end
       class Provider < Android::Manifest::Provider
         def authorities
-          @authorities ||= @elem.attributes['authorities']
+          @authorities ||= attribute_value(@elem, 'authorities')
         end
       end
 
       class Package
+        include Android::XmlCompat
+
         # @return [String] action name of queries
         attr_reader :name
         # @return [String] action type of intent-filter
@@ -406,7 +421,7 @@ module Android
 
         def initialize(elem)
           @type = 'package'
-          @name = elem.attributes['name']
+          @name = attribute_value(elem, 'name')
         end
       end
 
@@ -532,19 +547,19 @@ module Android
     # application package name
     # @return [String]
     def package_name
-      @doc.root.attributes['package']
+      attribute_value(@doc.root, 'package')
     end
 
     # application version code
     # @return [Integer]
     def version_code
-      @doc.root.attributes['versionCode'].to_i
+      attribute_value(@doc.root, 'versionCode').to_i
     end
 
     # application version name
     # @return [String]
     def version_name(lang=nil)
-      vername = @doc.root.attributes['versionName']
+      vername = attribute_value(@doc.root, 'versionName')
       unless @rsc.nil?
         if /^@(\w+\/\w+)|(0x[0-9a-fA-F]{8})$/ =~ vername
           opts = {}
@@ -557,17 +572,13 @@ module Android
 
     # @return [Integer] minSdkVersion in uses element
     def min_sdk_ver
-      @doc.elements['/manifest/uses-sdk']
-          .attributes['minSdkVersion']
-          .to_i
+      attribute_value(@doc.elements['/manifest/uses-sdk'], 'minSdkVersion').to_i
     end
 
     # @return [Integer] targetSdkVersion in uses element
     # @since 2.5.0
     def target_sdk_version
-      @doc.elements['/manifest/uses-sdk']
-          .attributes['targetSdkVersion']
-          .to_i
+      attribute_value(@doc.elements['/manifest/uses-sdk'], 'targetSdkVersion').to_i
     end
 
     # application label
@@ -576,12 +587,12 @@ module Android
     # @return [nil] when label is not found
     # @since 0.5.1
     def label(lang=nil)
-      label = @doc.elements['/manifest/application'].attributes['label']
+      label = attribute_value(@doc.elements['/manifest/application'], 'label')
       if label.nil?
         # application element has no label attributes.
         # so looking for activites that has label attribute.
-        activities = @doc.elements['/manifest/application'].find{ |e| e.name == 'activity' && !e.attributes['label'].nil? }
-        label = activities.nil? ? nil : activities.first.attributes['label']
+        activity = @doc.elements['/manifest/application'].find{ |e| e.is_a?(REXML::Element) && e.name == 'activity' && !attribute_value(e, 'label').nil? }
+        label = activity.nil? ? nil : attribute_value(activity, 'label')
       end
       unless @rsc.nil?
         if /^@(\w+\/\w+)|(0x[0-9a-fA-F]{8})$/ =~ label
@@ -608,7 +619,7 @@ module Android
     def manifest_values(path, key = 'name')
       values = []
       @doc.each_element(path) do |elem|
-        values << elem.attributes[key]
+        values << attribute_value(elem, key)
       end
       values.uniq
     end
